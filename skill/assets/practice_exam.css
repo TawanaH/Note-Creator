@@ -1,0 +1,144 @@
+/* =====================================================================
+   PRACTICE EXAM INTERACTIVE STYLES
+   ===================================================================== */
+
+/* Fixed Exam HUD (Score Tracker + Countdown Timer) */
+.exam-hud {
+  position: fixed; top: 12px; left: 16px; z-index: 10000;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.score-tracker, .exam-timer {
+  background: var(--primary); color: var(--gold);
+  padding: 6px 14px; border-radius: 18px;
+  font-weight: 700; font-size: 9pt;
+  font-family: 'Fira Code', monospace;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  border: 1.5px solid var(--border);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.exam-timer.warn { border-color: var(--gold); color: var(--gold); }
+.exam-timer.danger { border-color: var(--highlight); color: var(--highlight); }
+.timer-btn {
+  background: rgba(255, 255, 255, 0.14); color: #ffffff;
+  border: none; border-radius: 10px; padding: 2px 8px;
+  font-size: 8pt; font-weight: 600; font-family: inherit; cursor: pointer;
+}
+.timer-btn:hover { background: var(--accent); }
+
+/* Exam structure boxes */
+.instructions-box {
+  background: #fff5f5; border: 1.5px solid var(--highlight);
+  border-left: 5px solid var(--highlight); border-radius: 8px;
+  padding: 16px 20px; margin: 20px 0 28px; page-break-inside: avoid;
+}
+.instructions-box h3 { color: var(--highlight); font-size: 11pt; margin-bottom: 8px; }
+
+.scenario-box {
+  background: var(--light-bg); border: 1.5px solid var(--accent);
+  border-left: 5px solid var(--accent); border-radius: 8px;
+  padding: 16px 20px; margin: 18px 0; page-break-inside: avoid;
+}
+.scenario-box h3, .scenario-box h4 { color: var(--accent); margin-bottom: 8px; }
+
+/* Questions & Interactive MCQs */
+.question {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px 20px; margin: 16px 0;
+  page-break-inside: avoid; transition: opacity 0.2s;
+}
+.question.hidden-by-filter { display: none; }
+.question .q-num {
+  font-weight: 700; color: var(--accent); margin-right: 6px;
+}
+.question .q-marks {
+  float: right; font-size: 8.5pt; font-weight: 600;
+  color: var(--muted); background: var(--light-bg);
+  border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px;
+}
+.question .q-stem { font-weight: 600; color: var(--primary); margin-bottom: 10px; }
+
+.options { list-style: none; padding-left: 0; margin: 8px 0 0; }
+.options li {
+  background: var(--light-bg); border: 1.5px solid var(--border);
+  border-radius: 6px; padding: 8px 14px; margin: 6px 0;
+  font-size: 10pt; transition: all 0.15s;
+}
+.options.interactive li { cursor: pointer; }
+.options.interactive li:hover:not(.locked) { border-color: var(--accent); background: #eef4ff; }
+.options li.correct { border-color: var(--green); background: #f0fdf4; color: var(--primary); font-weight: 600; }
+.options li.incorrect { border-color: var(--highlight); background: #fdecea; color: var(--primary); }
+.options li.locked { cursor: default; }
+
+.mcq-feedback {
+  display: none; margin-top: 10px; padding: 10px 14px;
+  background: var(--light-bg); border-radius: 6px;
+  border-left: 4px solid var(--green); font-size: 9.5pt;
+}
+.mcq-feedback.show { display: block; }
+.mcq-feedback.wrong { border-left-color: var(--highlight); }
+
+/* Answer key gate */
+.answer-section-gate {
+  text-align: center; padding: 36px 24px; margin: 36px 0;
+  background: linear-gradient(135deg, #f8f9ff 0%, #eef2ff 100%);
+  border: 2px dashed var(--accent); border-radius: 10px;
+}
+.answer-section-gate p { color: var(--muted); font-size: 10pt; margin-bottom: 14px; }
+.gate-btn {
+  background: var(--accent); color: #ffffff; border: none;
+  border-radius: 8px; padding: 11px 26px; font-size: 10.5pt; font-weight: 700;
+  font-family: inherit; cursor: pointer; transition: all 0.2s;
+}
+.gate-btn:hover { background: var(--highlight); }
+
+.answer-section-hidden { display: none; }
+.answer-section-hidden.visible { display: block; }
+
+.answer-key {
+  background: #f0fdf4; border: 1.5px solid var(--green);
+  border-radius: 8px; padding: 18px 22px; margin: 18px 0;
+}
+.answer-key h3 { color: var(--green); margin-bottom: 10px; }
+
+/* Part B / Short & Long Answer reveal cards */
+.reveal-answer {
+  background: linear-gradient(135deg, #fffbf0 0%, #fff5e0 100%);
+  border: 2px dashed var(--gold); border-radius: 8px;
+  padding: 14px 18px; margin: 16px 0; cursor: pointer;
+  transition: all 0.2s; page-break-inside: avoid;
+}
+.reveal-answer::before {
+  content: "CLICK TO REVEAL MODEL ANSWER"; display: block;
+  font-size: 8.5pt; font-weight: 700; letter-spacing: 1.4px;
+  color: var(--gold); margin-bottom: 6px;
+}
+.reveal-answer .reveal-body { display: none; }
+.reveal-answer.shown { background: var(--surface); border-style: solid; border-color: var(--green); cursor: default; }
+.reveal-answer.shown::before { content: "MODEL ANSWER"; color: var(--green); }
+.reveal-answer.shown .reveal-body { display: block; }
+
+/* --- DARK MODE (PRACTICE EXAM) --- */
+body.dark .score-tracker, body.dark .exam-timer { background: #1e1e2e; border-color: var(--border); }
+body.dark .instructions-box { background: #2a1a1e; border-color: var(--highlight); }
+body.dark .scenario-box { background: #1a1a28; border-color: var(--accent); }
+body.dark .question { background: #181826; border-color: var(--border); }
+body.dark .options li { background: #1e1e2e; border-color: var(--border); color: var(--text); }
+body.dark .options.interactive li:hover:not(.locked) { background: #222640; border-color: var(--accent); }
+body.dark .options li.correct { background: #1a2a1e; border-color: var(--green); }
+body.dark .options li.incorrect { background: #2a1a1e; border-color: var(--highlight); }
+body.dark .mcq-feedback { background: #141422; color: var(--text); }
+body.dark .answer-section-gate { background: linear-gradient(135deg, #1a1a30 0%, #1e2438 100%); }
+body.dark .answer-key { background: #1a2a1e; border-color: var(--green); }
+body.dark .reveal-answer { background: #1e1e22; border-color: var(--gold); }
+body.dark .reveal-answer.shown { background: #181826; border-color: var(--green); }
+
+/* --- PRINT (PRACTICE EXAM) --- */
+@media print {
+  .exam-hud, .answer-section-gate, .gate-btn { display: none !important; }
+  .question.hidden-by-filter { display: block !important; }
+  .answer-section-hidden { display: block !important; }
+  .reveal-answer { background: #ffffff !important; border-style: solid; cursor: default; }
+  .reveal-answer::before { content: "MODEL ANSWER"; color: var(--green); }
+  .reveal-answer .reveal-body { display: block !important; }
+  .mcq-feedback { display: block !important; }
+}

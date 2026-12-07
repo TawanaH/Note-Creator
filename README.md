@@ -1,246 +1,160 @@
-# create-notes
+# Note Creator
 
-A Claude Code skill that generates comprehensive, interactive study guides from raw course materials. Feed it your lecture slides, assignments, and review sheets — it produces a self-contained HTML study guide with built-in active recall, quizzing, and a practice exam.
+An AI agent skill that turns raw university course materials (lecture slides, assignments, review sheets, and past exams) into fast, self-contained, active-recall HTML study guides, timed practice exams, and **Socratic Tutor** blueprints.
 
-Built for students who want to study smarter, not just read passively.
+Built for students who want to actively test themselves — and designed to run fast and token-efficiently on large courses.
 
-## What it produces
+## What It Produces
 
-**`study_notes.html`** — a full study guide with:
-- Every concept from your lectures explained at exam depth
-- Lecture slide diagrams embedded inline where visuals matter
-- Click-to-reveal definition cards (forces you to recall before reading)
-- 3-5 MCQ quiz questions after every section with instant feedback
-- Flip cards for pattern/concept catalogues
-- Matching games for paired concepts (pattern to category, phase to work product, etc.)
-- Predict-the-output wrappers on code examples
-- Cloze deletions on critical rules and mnemonics
-- Blurred diagram overlays ("try to draw this first, then click to check")
-- Sticky sidebar TOC with scroll-spy and a reading progress bar
-- Dark mode toggle (persists across sessions)
-- Prints cleanly to PDF — all interactive elements collapse to static content
+### `study_notes.html` (or `study_notes_<exam>.html` for custom exam labels like `midterm2`)
+- **Exhaustive exam-depth coverage** from every in-scope lecture, assignment, and review sheet
+- **Pre-study Diagnostic Quiz** that seeds your mastery tracker and tells you which sections to study first
+- **0–5 Skill Map & Mastery Tracker** (persisted in `localStorage`) with clickable self-rating and color-coded sidebar dots
+- **Click-to-reveal definition cards** (recall before reading)
+- **Spot-the-Flaw reasoning cards** (plausible-but-wrong claims you must diagnose before revealing)
+- **Inline MCQs (3–5 per section)** with instant explanations + **interleaved spaced-review** questions pulled from earlier sections
+- **Edge Case / "When It Breaks" callouts**
+- **Blurred slide-diagram overlays** (lazily rendered from source PDFs as compact WebP images)
+- **Flip-card catalogues** (patterns, algorithms, torts, architectures, theories, etc.)
+- **Matching games**, **cloze deletions**, **predict-the-output** code blocks, and native **MathML** formula blocks
+- **One-click Socratic Tutor Export** — copies a `resume from:` state block of your weak topics and missed questions compatible with [Jane Street's `socratic-tutor` skill](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md)
+- **Dark mode** (persists across sessions) and **clean PDF print export** (automatically unblurs diagrams, expands answers, and highlights correct options)
 
-**`practice_exam.html`** (optional) — a timed practice exam with:
-- Clickable MCQ options with instant right/wrong feedback and explanations
-- Live score tracker
-- Answer key hidden behind a gate button so you can't accidentally peek
-- Part B model answers behind click-to-reveal cards
-- Dark mode toggle (shared preference with study notes)
+### `practice_exam.html` (with `--practice-exam`)
+- **Countdown timer** (Start / Pause / Reset with amber & red warnings)
+- **Clickable MCQs** with instant explanations and live **score tracker**
+- **Missed Only** filter + `localStorage` persistence + Reset button
+- **Gated Answer Key** and click-to-reveal **Part B model solutions**
+- **One-click Socratic Tutor Export** of missed questions
 
-Both files are fully self-contained — no server, no build step, no internet required. Open in any browser.
+### `tutor_blueprint.md`
+A compact course-grounded syllabus map (2-level subskill tree, past-exam weighting, key distinctions/traps, and converted lecture paths) so live `/socratic-tutor` sessions drill you strictly on your professor's material.
+
+Both HTML files are **100% self-contained** — no server, no build step, no runtime dependencies. Open directly in any browser.
+
+---
+
+## Architecture (Fast & Token-Efficient)
+
+All CSS, JavaScript, and Python tooling live outside `SKILL.md` so the agent spends zero tokens regenerating boilerplate:
+
+```
+skill/
+├── SKILL.md                  # Lean (~250-line) orchestration prompt
+├── assets/
+│   ├── base.css              # Shared theme, typography, dark mode, print styles
+│   ├── study_notes.css       # Study guide interactive styles
+│   ├── practice_exam.css     # Practice exam HUD, timer, MCQs, gates
+│   ├── study_notes.js        # Skill Map, diagnostic, persistence, Socratic export
+│   └── practice_exam.js      # Timer, scoring, missed filter, Socratic export
+└── scripts/
+    ├── discover.py           # Fuzzy course/folder scanner & scope priority detector
+    ├── convert_lectures.py   # Parallel cached PyMuPDF / .pptx / .md converter
+    └── build_guide.py        # Disk-level HTML stitcher, lazy WebP slide embedder, verifier
+```
+
+**Why it runs fast:**
+- **PyMuPDF (`fitz`) primary extraction** (~6–7× faster than `pdfplumber`) with mtime caching and automatic `[visual: ...]` slide flagging (`marker_single` is only invoked for scanned PDFs).
+- **Zero-dependency `.pptx` parsing** (extracts slides + speaker notes directly via `zipfile`).
+- **Lazy slide rendering** — only slides actually referenced by `<!-- SLIDE:... -->` placeholders are rendered, encoded as compact WebP (~70–85% smaller than PNG).
+- **Parallel ingestion & parallel writing** — balanced lecture clusters are digested in parallel, section HTML fragments + practice exam are written in one parallel wave, and `build_guide.py` stitches and verifies everything directly on disk in under a second.
+
+---
 
 ## Installation
 
 ### Prerequisites
 
-The skill requires these Python packages for PDF processing during generation:
-
 ```bash
-pip install marker-pdf pymupdf pdfplumber
+pip install pymupdf pillow pdfplumber
+# Optional (only needed for scanned PDFs without embedded text):
+pip install marker-pdf
 ```
 
-`marker` handles markdown extraction from lecture PDFs. `pymupdf` renders individual slides as images. `pdfplumber` is a fallback if `marker` fails on a particular PDF.
+### Installing the Skill
 
-### Installing the skill
-
-Copy the skill into your Claude Code skills directory:
+Copy the entire `skill/` directory into your Claude Code skills directory:
 
 ```bash
-mkdir -p ~/.claude/skills/create-notes
-cp skill/SKILL.md ~/.claude/skills/create-notes/SKILL.md
+mkdir -p ~/.claude/skills/note-creator
+cp -R skill/* ~/.claude/skills/note-creator/
 ```
 
-The skill is now available as `/create-notes` in any Claude Code session whose working directory contains a `Courses/` folder.
+The skill is now available as `/note-creator` in any session whose working directory contains a `Courses/` folder.
+
+---
 
 ## Usage
 
 ```
-/create-notes <course_code> <exam_type> [--practice-exam]
+/note-creator "<course_code>" <exam_type> [--practice-exam]
 ```
 
-| Parameter | Required | Values | Description |
+| Parameter | Required | Examples | Description |
 |---|---|---|---|
-| `course_code` | Yes | e.g. `COMP1405` | Must match a folder name under `Courses/` |
-| `exam_type` | Yes | `midterm` or `final` | Controls which lectures are in scope |
-| `--practice-exam` | No | flag | Also generates a practice exam with answer key |
+| `course_code` | Yes | `COMP3004`, `"COMP 4102"` | Matches a folder under `Courses/` (fuzzy whitespace/case matching) |
+| `exam_type` | Yes | `midterm`, `midterm2`, `final` | Controls scope and output filename (`midterm2` → `study_notes_midterm2.html`) |
+| `--practice-exam` | No | flag | Also generates a timed interactive practice exam |
 
 ### Examples
 
 ```
-/create-notes COMP1405 final --practice-exam
-/create-notes BUSI1001 midterm
+/note-creator COMP3004 final --practice-exam
+/note-creator "COMP 4102" midterm2 --practice-exam
+/note-creator "BUSI 2601" midterm
 ```
 
-## Directory structure
+---
 
-The skill expects your course materials in a specific layout relative to the project root. Create this structure before running the skill:
+## Directory Structure
+
+Place course materials under `Courses/<COURSE_CODE>/`. Folder names are matched flexibly (e.g., `Lecture Notes` or `Lecture Slides`; `.pdf`, `.pptx`, `.md`, and `.txt` are all supported):
 
 ```
-your-project/
+Note Creator/
   Courses/
-    COMP1405/
-      Lecture Notes/        <-- REQUIRED
-      Assignments/          <-- optional
-      Supplemental/         <-- optional
-      Past Exams/           <-- optional
+    COMP3004/
+      Lecture Notes/        # or Lecture Slides/ (required)
+      Assignments/          # optional (assignments, labs, tutorials)
+      Supplemental/         # optional (review sheets, course outlines, guides)
+      Past Exams/           # optional (previous/practice exams)
+      Textbook/             # optional
 ```
 
-### `Lecture Notes/` (required)
-
-Your lecture slide decks as PDF files. This is the primary source material.
-
-```
-Lecture Notes/
-  Lecture01_Intro.pdf
-  Lecture02_Variables.pdf
-  Lecture03_ControlFlow.pdf
-  Lecture04_Functions.pdf
-  ...
-```
-
-**Format:** PDF slide decks. One file per lecture or topic. Filenames are used for ordering when no outline exists, so a sensible naming scheme helps (e.g., `Lecture01_Topic.pdf`, `Lecture02_Topic.pdf`).
-
-### `Assignments/` (optional)
-
-Assignments, project deliverables, and lab exercises. The skill uses these to pull real applied examples into the guide.
-
-```
-Assignments/
-  A1.pdf
-  A2.pdf
-  ProjectSpec.pdf
-```
-
-**Format:** PDF. Any assignment, deliverable, or lab handout.
-
-### `Supplemental/` (optional)
-
-Supporting documents that shape the guide's structure and scope. Three specific files are recognized:
-
-```
-Supplemental/
-  courseOutline.pdf       <-- course schedule, grading, topic list
-  finalExamReview.pdf     <-- review sheet for the final
-  midtermReview.pdf       <-- review sheet for the midterm
-```
-
-**Format:** PDF. The filenames above are the exact names the skill looks for.
-
-- **Review sheets** (`finalExamReview.pdf` / `midtermReview.pdf`) are the highest-priority scope source. If one exists, it defines the topic structure of the entire guide. Every item on the review sheet becomes a section.
-- **Course outline** (`courseOutline.pdf`) is used when no review sheet exists. The skill extracts the topic schedule and determines which lectures fall before the midterm vs. after.
-- If neither exists, the skill derives topics from lecture filenames and content.
-
-### `Past Exams/` (optional)
-
-Previous exams for the course. When available, these deeply influence the output — they shape topic weighting, explanation depth, question style, comparison tables, and the practice exam format.
-
-```
-Past Exams/
-  2024_final.pdf
-  2023_midterm.pdf
-```
-
-**Format:** PDF. Any past exam, sample exam, or practice test from previous years.
-
-## How scope is determined
-
-The skill uses a fallback chain to decide what topics the guide covers:
+### Scope Priority Chain
 
 | Priority | Source | Behaviour |
 |---|---|---|
-| 1 | Review sheet exists | Review sheet defines topics; lectures fill the content |
-| 2 | No review sheet, outline exists | Outline topics + lectures up to the exam point |
-| 3 | Neither exists | Derives topics from lecture filenames and content |
+| 1 | Review sheet / exam guide exists | Defines exact topic structure; lectures fill depth |
+| 2 | Course outline / syllabus exists | Schedule determines in-scope topics up to the exam |
+| 3 | Neither exists | Derives topic structure from lecture filenames & content |
 
-For `midterm`, only lectures up to the midterm point are in scope. For `final`, everything is included.
+### Output
 
-## Output
-
-Generated files are written to `Courses/<COURSE_CODE>/Generated/`:
+Generated files live in `Courses/<COURSE_CODE>/Generated/`:
 
 ```
-Courses/
-  COMP1405/
-    Generated/
-      study_notes.html        <-- always produced
-      practice_exam.html       <-- only with --practice-exam flag
-    Converted/                 <-- intermediate files (markdown + slide images)
-      Lecture01_Intro/
-        Lecture01_Intro.md
-        slides/
-          slide_001.png
-          slide_002.png
-          ...
+Courses/COMP3004/
+  Converted/                # Cached markdown extractions (re-runs skip unchanged files)
+  Generated/
+    study_notes.html        # Interactive study guide (or study_notes_<exam>.html)
+    practice_exam.html      # Timed practice exam (when --practice-exam is set)
+    tutor_blueprint.md      # Course-grounded blueprint for /socratic-tutor
 ```
-
-### Viewing the output
-
-Open `study_notes.html` or `practice_exam.html` in any modern browser (Chrome recommended). No server needed — it's a single self-contained HTML file.
 
 ### Exporting to PDF
 
-The guide is designed for dual use — interactive study in the browser and clean static PDFs:
+1. Open `study_notes.html` or `practice_exam.html` in Chrome
+2. `Cmd+P` / `Ctrl+P` → **Save as PDF**
+3. All interactive scaffolding collapses cleanly: dark mode is disabled, diagrams unblur, reveals/clozes/answers expand, and correct MCQ options are highlighted.
 
-1. Open the file in Chrome
-2. `Cmd+P` (or `Ctrl+P`)
-3. Set destination to "Save as PDF"
-4. Print
+### Pairing with Socratic Tutor
 
-All interactive elements (quizzes, reveals, blurred diagrams, flip cards) collapse gracefully in print. The PDF shows all content expanded with correct answers highlighted.
+1. Study in `study_notes.html` or take `practice_exam.html`.
+2. Click **Socratic Export** in the top-right toolbar (or Skill Map).
+3. Paste the copied `resume from:` block into a session with [Jane Street's `socratic-tutor`](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md) — it picks up directly on your weak sections and missed questions, grounded in `tutor_blueprint.md`.
 
-## Interactive features
-
-Every feature is designed around the testing effect — the most evidence-backed study technique. The guide forces you to actively recall before passively reading.
-
-| Feature | What it does | Where it appears |
-|---|---|---|
-| **Reveal cards** | Definition hidden behind "What is X?" prompt — click to show | Every definition in the guide |
-| **Inline MCQs** | 3-5 questions per section with instant feedback | End of every content section |
-| **Hide-the-diagram** | Diagram blurred behind "try to draw this first" overlay | Every embedded lecture slide |
-| **Cloze deletions** | Key terms blanked in critical rules — click to reveal | Mnemonics, formulas, rules |
-| **Flip cards** | Front: name + problem. Back: purpose + when-to-use | Design pattern catalogues, any 5+ item set |
-| **Matching games** | Click pairs from two columns to match | Paired concepts (pattern/category, phase/artifact) |
-| **Predict-the-output** | Code shown, output hidden — guess then reveal | Code blocks with deterministic stdout |
-| **Sidebar TOC** | Fixed sidebar with scroll-spy highlighting | Left side of viewport (hides on narrow screens) |
-| **Progress bar** | Reading progress as a thin bar at the top | Top of page |
-| **Dark mode** | Full dark theme toggle, persists in localStorage | Top-right corner button |
-
-### Practice exam specific
-
-| Feature | What it does |
-|---|---|
-| **Clickable MCQs** | Click an option — instant correct/incorrect with explanation |
-| **Score tracker** | Live "N / M correct" widget in the top-right |
-| **Answer key gate** | Entire answer key hidden behind a reveal button |
-| **Part B reveals** | Each model answer subsection behind a click-to-reveal card |
-
-## How it works internally
-
-The skill follows a strict 5-step pipeline:
-
-1. **Validate & Discover** — scans the course directory structure
-2. **Determine Topic Scope** — resolves what topics to cover using the fallback chain
-3. **Convert & Ingest** — converts lecture PDFs to markdown (via `marker`) and renders slides as PNG images (via `pymupdf`). Reads all source material into context.
-4. **Build the Study Guide** — generates the full HTML with embedded images, interactive components, quizzes, flip cards, matching games, cloze deletions, and all supporting CSS/JS
-5. **Practice Exam** (if flagged) — generates a separate exam file mirroring past exam format when available
-
-The output is a single HTML file with all CSS inline in a `<style>` block, all images base64-embedded, and all JavaScript in inline `<script>` blocks. No external dependencies at runtime.
-
-## Customization
-
-The skill is defined entirely in `SKILL.md`. To customize:
-
-- **CSS theme** — edit the `:root` variables in the CSS Template section to change colors
-- **Interactive features** — the rules in Step 4.4 control what interactive elements are generated. Adjust thresholds (e.g., flip cards for catalogues with 5+ items) by editing those rules.
-- **Content depth** — Rule 1 ("Exhaust the Source Material") sets the comprehensiveness bar. The skill is designed to never summarize — it matches or exceeds lecture depth.
-- **Dark mode palette** — the `body.dark` CSS overrides are in the CSS Template section
-
-## Limitations
-
-- **PDF quality matters.** Scanned PDFs without OCR will produce poor markdown extraction. Best results come from native digital PDFs (e.g., PowerPoint exported to PDF).
-- **Context window.** Very large courses (30+ dense lectures) may need to be processed in parts. The skill reads all converted markdown into context before generating.
-- **No automated PDF export.** The HTML-to-PDF step is manual (print from Chrome). This is intentional — it avoids headless browser dependencies.
-- **Browser-only interactivity.** The interactive features require JavaScript. The print/PDF fallback shows all content statically.
+---
 
 ## License
 

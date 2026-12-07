@@ -1,0 +1,10 @@
+# Course materials (personal, large PDFs + generated HTML)
+Courses/
+
+# Claude Code project config
+.claude/
+
+# OS & Python cache files
+.DS_Store
+__pycache__/
+*.pyc
