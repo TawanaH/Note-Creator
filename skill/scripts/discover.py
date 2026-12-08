@@ -27,15 +27,23 @@ DIR_ROLES = {
 
 
 def find_course_dir(course_code: str, base: Path = Path("Courses")) -> Path | None:
-    direct = base / course_code
-    if direct.is_dir():
-        return direct
-    if not base.is_dir():
-        return None
+    as_path = Path(course_code).expanduser()
+    if as_path.is_dir():
+        return as_path
     norm = re.sub(r"\s+", "", course_code).lower()
-    for child in sorted(base.iterdir()):
-        if child.is_dir() and re.sub(r"\s+", "", child.name).lower() == norm:
-            return child
+    search_bases = [base]
+    for fallback in (Path("."), Path("..")):
+        if fallback not in search_bases:
+            search_bases.append(fallback)
+    for b in search_bases:
+        if not b.is_dir():
+            continue
+        direct = b / course_code
+        if direct.is_dir():
+            return direct
+        for child in sorted(b.iterdir()):
+            if child.is_dir() and re.sub(r"\s+", "", child.name).lower() == norm:
+                return child
     return None
 
 

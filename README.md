@@ -73,14 +73,17 @@ pip install marker-pdf
 
 ### Installing the Skill
 
-Copy the entire `skill/` directory into your Claude Code skills directory:
+Note Creator follows the open **Agent Skills** format (`SKILL.md` + `scripts/` + `assets/`) and works with any compatible AI agent (Claude Code, Codex, Antigravity, Cursor, etc.). Copy `skill/` into your agent's skills directory:
 
 ```bash
-mkdir -p ~/.claude/skills/note-creator
-cp -R skill/* ~/.claude/skills/note-creator/
+# Set SKILLS_DIR to your agent's skills folder:
+# e.g. ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, etc.
+SKILLS_DIR=~/.agents/skills
+mkdir -p "$SKILLS_DIR/note-creator"
+cp -R skill/* "$SKILLS_DIR/note-creator/"
 ```
 
-The skill is now available as `/note-creator` in any session whose working directory contains a `Courses/` folder.
+The skill is now available as `/note-creator` (or by asking your agent to use `note-creator`) in any session whose working directory contains your course folders (either under `Courses/<COURSE_CODE>/` or directly as `<COURSE_CODE>/`).
 
 ---
 
@@ -150,12 +153,28 @@ Courses/COMP3004/
 
 ### Pairing with Socratic Tutor
 
-1. Study in `study_notes.html` or take `practice_exam.html`.
-2. Click **Socratic Export** in the top-right toolbar (or Skill Map).
-3. Paste the copied `resume from:` block into a session with [Jane Street's `socratic-tutor`](https://github.com/janestreet/agent_skills/blob/master/socratic-tutor/SKILL.md) — it picks up directly on your weak sections and missed questions, grounded in `tutor_blueprint.md`.
+Note Creator is designed to pair with [Jane Street's `socratic-tutor` skill](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor) (not bundled in this repo — install it directly from Jane Street's repository):
+
+```bash
+SKILLS_DIR=~/.agents/skills   # or ~/.claude/skills, ~/.codex/skills, etc.
+mkdir -p "$SKILLS_DIR/socratic-tutor"
+curl -fsSL https://raw.githubusercontent.com/janestreet/agent_skills/master/socratic-tutor/SKILL.md \
+  -o "$SKILLS_DIR/socratic-tutor/SKILL.md"
+```
+
+Then run the active-recall loop:
+1. Take the diagnostic & study in `study_notes.html` (or take `practice_exam.html`).
+2. Click **Socratic Export** in the top-right toolbar (or inside the Skill Map).
+3. Start a `/socratic-tutor` session and paste the copied `resume from:` block — it picks up directly on your weak sections (`≤ 2/5`) and missed questions, grounded strictly in `tutor_blueprint.md`.
+
+---
+
+## Credits & Acknowledgements
+
+- **[Jane Street — `socratic-tutor`](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)** (from [`janestreet/agent_skills`](https://github.com/janestreet/agent_skills), licensed under the [MIT License](https://github.com/janestreet/agent_skills/blob/master/LICENSE.md)): Note Creator's 0–5 Skill Map progression, `tutor_blueprint.md` structure, and one-click `resume from:` export format are built to interoperate with Jane Street's Socratic Tutor skill. Their skill is not redistributed here; please install it directly from their repository.
 
 ---
 
 ## License
 
-MIT
+[MIT](LICENSE.txt) — Copyright (c) 2026 TawanaH. Third-party Python dependencies listed under Prerequisites are installed separately by the user under their own respective licenses.

@@ -41,7 +41,7 @@ def safe_name(p: Path) -> str:
 
 
 def strip_tags(s: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s)).strip()
+    return re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", "", s))).strip()
 
 
 def build_sidebar_toc(body_html: str) -> str:
@@ -159,7 +159,7 @@ def embed_slides(body_html: str, course_info: dict, fmt: str = "webp", scale: fl
         lecture = m.group(1).strip()
         num = int(m.group(2))
         caption_raw = m.group(3).strip()
-        caption_esc = html_mod.escape(caption_raw, quote=True)
+        caption_esc = html_mod.escape(html_mod.unescape(caption_raw), quote=True)
 
         doc = open_pdf(lecture)
         if doc is None or num < 1 or num > len(doc):
@@ -273,7 +273,7 @@ def main():
     mode_js = (ASSETS_DIR / ("study_notes.js" if args.mode == "notes" else "practice_exam.js")).read_text(encoding="utf-8")
 
     title_str = args.title or f"{course_name} — {args.exam.title()} {'Study Guide' if args.mode == 'notes' else 'Practice Exam'}"
-    blueprint_rel = f"Courses/{course_name}/Generated/tutor_blueprint.md"
+    blueprint_path = str((course_dir / "Generated" / "tutor_blueprint.md").resolve())
 
     if args.mode == "notes":
         sidebar = "" if 'class="sidebar-toc"' in body_html else build_sidebar_toc(body_html)
@@ -281,14 +281,14 @@ def main():
         body_attrs = (
             f'data-course="{html_mod.escape(course_name, quote=True)}" '
             f'data-exam="{html_mod.escape(args.exam, quote=True)}" '
-            f'data-blueprint="{html_mod.escape(blueprint_rel, quote=True)}"'
+            f'data-blueprint="{html_mod.escape(blueprint_path, quote=True)}"'
         )
     else:
         chrome = exam_chrome_html(args.duration)
         body_attrs = (
             f'data-course="{html_mod.escape(course_name, quote=True)}" '
             f'data-exam="{html_mod.escape(args.exam, quote=True)}" '
-            f'data-blueprint="{html_mod.escape(blueprint_rel, quote=True)}" '
+            f'data-blueprint="{html_mod.escape(blueprint_path, quote=True)}" '
             f'data-duration="{args.duration}"'
         )
 

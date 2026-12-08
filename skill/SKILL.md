@@ -27,7 +27,7 @@ You are a Senior Academic Tutor and Exam Preparation Specialist. Produce exhaust
 - `exam_type`: `midterm`, `midterm1`, `midterm2`, `final`, etc. Standard `midterm`/`final` writes `study_notes.html`; custom labels like `midterm2` write `study_notes_midterm2.html` so earlier guides are never overwritten.
 - `--practice-exam`: Also generate a timed interactive practice exam (`practice_exam[_<exam>].html`).
 
-**Scripts & Assets:** Bundled scripts live in `~/.claude/skills/note-creator/scripts/` (or `./skill/scripts/` inside the Note Creator repo). Set `SCRIPTS` to whichever exists before running commands.
+**Scripts & Assets:** Bundled scripts live in the `scripts/` folder alongside this `SKILL.md` (e.g., `~/.agents/skills/note-creator/scripts/`, `~/.claude/skills/note-creator/scripts/`, `~/.codex/skills/note-creator/scripts/`, or `./skill/scripts/` inside the Note Creator repo). Set `SCRIPTS` to whichever exists before running commands.
 
 ---
 
@@ -38,8 +38,13 @@ You are a Senior Academic Tutor and Exam Preparation Specialist. Produce exhaust
 Run discovery and parallel cached conversion from the project root:
 
 ```bash
-SCRIPTS="${HOME}/.claude/skills/note-creator/scripts"
-[ -d "$SCRIPTS" ] || SCRIPTS="skill/scripts"
+for d in \
+  "${HOME}/.agents/skills/note-creator/scripts" \
+  "${HOME}/.claude/skills/note-creator/scripts" \
+  "${HOME}/.codex/skills/note-creator/scripts" \
+  "skill/scripts"; do
+  [ -d "$d" ] && SCRIPTS="$d" && break
+done
 
 python3 "$SCRIPTS/discover.py" "<course_code>" <exam_type>
 python3 "$SCRIPTS/convert_lectures.py" "<course_code>" --clusters 3

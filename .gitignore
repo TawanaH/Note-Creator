@@ -1,7 +1,7 @@
 # Course materials (personal, large PDFs + generated HTML)
 Courses/
 
-# Claude Code project config
+# Local agent config
 .claude/
 
 # OS & Python cache files
